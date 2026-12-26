@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -17,17 +18,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -o baladiti.zip
+        run: unzip -o baladiti.zip -d project
 
       - name: Find Flutter project
         run: |
-          PUBSPEC=$(find . -name pubspec.yaml -not -path './.git/*' | head -n 1)
+          PUBSPEC=$(find project -type f -name pubspec.yaml -not -path '*/.dart_tool/*' -print -quit)
+
           if [ -z "$PUBSPEC" ]; then
             echo "pubspec.yaml not found"
+            find project -maxdepth 5 -type d
             exit 1
           fi
-          MOBILE_DIR=$(dirname "$PUBSPEC")
-          echo "MOBILE_DIR=$MOBILE_DIR" >> $GITHUB_ENV
+
+          MOBILE_DIR="${PUBSPEC%/pubspec.yaml}"
+          echo "MOBILE_DIR=$MOBILE_DIR" >> "$GITHUB_ENV"
+          echo "Flutter project found: $MOBILE_DIR"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -59,4 +64,3 @@ jobs:
         with:
           name: baladiti-apk
           path: ${{ env.MOBILE_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-
