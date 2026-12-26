@@ -1,0 +1,62 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Server API URL"
+        required: false
+        default: "https://example.invalid/api"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: unzip -o baladiti.zip
+
+      - name: Find Flutter project
+        run: |
+          PUBSPEC=$(find . -name pubspec.yaml -not -path './.git/*' | head -n 1)
+          if [ -z "$PUBSPEC" ]; then
+            echo "pubspec.yaml not found"
+            exit 1
+          fi
+          MOBILE_DIR=$(dirname "$PUBSPEC")
+          echo "MOBILE_DIR=$MOBILE_DIR" >> $GITHUB_ENV
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate Android files
+        run: |
+          cd "$MOBILE_DIR"
+          flutter create --org tn.baladiti --project-name baladiti --platforms android .
+          rm -f test/widget_test.dart
+
+      - name: Build APK
+        working-directory: ${{ env.MOBILE_DIR }}
+        env:
+          API_URL: ${{ inputs.api_url }}
+        run: |
+          flutter pub get
+          flutter build apk --release --dart-define=API_URL="$API_URL"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: baladiti-apk
+          path: ${{ env.MOBILE_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+
