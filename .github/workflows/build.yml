@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
 
-          MOBILE_DIR="${PUBSPEC%/pubspec.yaml}"
+          MOBILE_DIR="$(dirname "$PUBSPEC")"
           echo "MOBILE_DIR=$MOBILE_DIR" >> "$GITHUB_ENV"
           echo "Flutter project found: $MOBILE_DIR"
 
@@ -38,7 +38,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
